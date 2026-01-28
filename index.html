@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adega Pro 4.0 | Premium PDV</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --success: #10b981;
+            --danger: #f43f5e;
+            --warning: #f59e0b;
+            --dark: #0f172a;
+            --slate: #64748b;
+            --bg: #f8fafc;
+            --glass: rgba(255, 255, 255, 0.9);
+            --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+        }
+
+        * { transition: all 0.2s ease; font-family: 'Inter', sans-serif; }
+
+        body { 
+            background: var(--bg); 
+            background-image: radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%), 
+                              radial-gradient(at 50% 0%, hsla(225,39%,30%,1) 0, transparent 50%);
+            background-attachment: fixed;
+            margin: 0; 
+            color: var(--dark);
+            min-height: 100vh;
+        }
+
+        nav {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(10px);
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            padding: 5px 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        nav button {
+            background: none; border: none; color: var(--slate); padding: 12px 5px;
+            cursor: pointer; font-size: 0.75rem; font-weight: 600;
+            display: flex; flex-direction: column; align-items: center; gap: 4px;
+        }
+
+        nav button i { font-size: 1.2rem; }
+        nav button.active { color: white; position: relative; }
+        nav button.active::after {
+            content: ''; position: absolute; bottom: 0; width: 30px; height: 3px; 
+            background: var(--primary); border-radius: 10px;
+        }
+
+        .container { max-width: 800px; margin: 20px auto; padding: 0 15px; }
+        .tab-content { display: none; animation: slideUp 0.4s ease-out; }
+        .tab-content.active { display: block; }
+        
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card { 
+            background: var(--glass); 
+            backdrop-filter: blur(5px);
+            border-radius: 20px; 
+            padding: 24px; 
+            box-shadow: var(--shadow); 
+            margin-bottom: 20px; 
+            border: 1px solid white;
+        }
+
+        h2 { margin: 0 0 20px 0; font-size: 1.2rem; font-weight: 800; display: flex; align-items: center; gap: 10px; color: var(--dark); }
+        h2 i { color: var(--primary); }
+
+        .form-group { margin-bottom: 16px; }
+        label { display: block; font-size: 0.75rem; font-weight: 700; margin-bottom: 6px; color: var(--slate); text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        input, select { 
+            width: 100%; padding: 14px; border: 1.5px solid #e2e8f0; border-radius: 12px; 
+            box-sizing: border-box; outline: none; font-size: 1rem; background: white;
+        }
+        input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1); }
+
+        .btn { 
+            border: none; border-radius: 14px; padding: 15px; font-weight: 700; 
+            cursor: pointer; width: 100%; font-size: 1rem; display: flex; align-items: center; justify-content: center; gap: 10px;
+        }
+        .btn-primary { background: linear-gradient(135deg, var(--primary) 0%, #4f46e5 100%); color: white; }
+        .btn-warning { background: linear-gradient(135deg, var(--warning) 0%, #d97706 100%); color: white; }
+        .btn-success { background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; }
+
+        .product-found { 
+            background: white; border-radius: 16px; padding: 15px; margin-top: 10px;
+            display: flex; justify-content: space-between; align-items: center;
+            border: 1px solid #f1f5f9; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+        }
+
+        .total-destaque { font-size: 2.5rem; color: var(--dark); margin: 15px 0; font-weight: 800; text-align: right; letter-spacing: -1px; }
+        .troco-destaque { font-size: 1.2rem; padding: 10px; background: #ecfdf5; border-radius: 10px; margin-bottom: 15px; }
+
+        .mesas-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+        .mesa-btn { 
+            background: white; border-radius: 24px; padding: 30px 20px; text-align: center; cursor: pointer;
+            box-shadow: var(--shadow); border: 2px solid transparent;
+        }
+        .mesa-btn.ocupada { background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%); border-color: var(--primary); }
+
+        table { width: 100%; border-collapse: separate; border-spacing: 0 8px; }
+        th { text-align: left; padding: 12px; color: var(--slate); font-size: 0.75rem; text-transform: uppercase; }
+        td { background: white; padding: 14px 12px; border-top: 1px solid #f1f5f9; border-bottom: 1px solid #f1f5f9; }
+        td:first-child { border-left: 1px solid #f1f5f9; border-radius: 12px 0 0 12px; }
+        td:last-child { border-right: 1px solid #f1f5f9; border-radius: 0 12px 12px 0; }
+
+        #modal-pix {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.9); backdrop-filter: blur(8px); z-index: 2000; justify-content: center; align-items: center;
+        }
+        .pix-container { background: white; padding: 30px; border-radius: 30px; text-align: center; width: 90%; max-width: 380px; }
+        #qr-code-img { width: 240px; height: 240px; margin: 20px auto; }
+        
+        .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-bottom: 20px; }
+        .stat-box h1 { margin: 5px 0 0 0; font-size: 1.5rem; }
+    </style>
+</head>
+<body>
+
+<div id="modal-pix">
+    <div class="pix-container">
+        <div style="color: var(--primary); font-size: 2rem; margin-bottom: 10px;"><i class="fa-brands fa-pix"></i></div>
+        <h2 style="justify-content: center; border:none;">Pagamento PIX</h2>
+        <p id="pix-valor-display" style="font-size: 1.8rem; font-weight: 800; color: var(--dark);"></p>
+        <img id="qr-code-img" src="" alt="QR Code">
+        <div id="pix-string" style="font-size: 0.6rem; word-break: break-all; background: #f1f5f9; padding: 10px; border-radius: 10px; margin-bottom: 15px;"></div>
+        <button class="btn btn-success" onclick="confirmarPagamentoPix()">CONFIRMAR RECEBIMENTO</button>
+        <button onclick="document.getElementById('modal-pix').style.display='none'" style="margin-top:15px; border:none; background:none; color:var(--danger); cursor:pointer; font-weight:bold">CANCELAR</button>
+    </div>
+</div>
+
+<nav>
+    <button onclick="showTab('vendas')" id="btn-vendas" class="active"><i class="fas fa-rocket"></i>VENDAS</button>
+    <button onclick="showTab('mesas')" id="btn-mesas"><i class="fas fa-chair"></i>MESAS</button>
+    <button onclick="showTab('estoque')" id="btn-estoque"><i class="fas fa-box-open"></i>ITENS</button>
+    <button onclick="showTab('relatorio')" id="btn-relatorio"><i class="fas fa-chart-pie"></i>DADOS</button>
+</nav>
+
+<div class="container">
+    
+    <div id="vendas" class="tab-content active">
+        <div class="card">
+            <h2><i class="fas fa-cash-register"></i> Balcão</h2>
+            <div style="display: flex; gap: 12px;">
+                <div style="flex: 3;"><label>Produto</label><input type="text" id="busca-direta" oninput="buscarProduto('venda-direta')" placeholder="Nome ou Código..."></div>
+                <div style="flex: 1;"><label>Qtd.</label><input type="number" id="qtd-venda" value="1" min="1"></div>
+            </div>
+            <div id="resultado-venda-direta"></div>
+        </div>
+
+        <div class="card" id="card-carrinho" style="display:none;">
+            <h2><i class="fas fa-shopping-cart"></i> Carrinho</h2>
+            <div id="lista-carrinho" style="margin-bottom: 20px;"></div>
+            <div class="total-destaque" id="total-carrinho">R$ 0,00</div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px">
+                <div class="form-group">
+                    <label>Pagamento</label>
+                    <select id="forma-pagamento" onchange="toggleValorRecebido()">
+                        <option value="Dinheiro">Dinheiro</option>
+                        <option value="Cartão">Cartão</option>
+                        <option value="PIX">PIX</option>
+                    </select>
+                </div>
+                <div class="form-group" id="group-valor-recebido">
+                    <label>Recebido</label>
+                    <input type="number" id="valor-recebido" step="0.01" oninput="calcularTroco()">
+                </div>
+            </div>
+            <div id="display-troco" class="troco-destaque" style="display:none; text-align:right; font-weight:bold; color:var(--success)"></div>
+            <button class="btn btn-primary" onclick="finalizarVendaMultipla()">FINALIZAR VENDA</button>
+        </div>
+    </div>
+
+    <div id="mesas" class="tab-content">
+        <div class="mesas-grid" id="grid-mesas"></div>
+        <div id="painel-mesa" class="card" style="display: none; margin-top: 20px;">
+            <h2 id="mesa-titulo">Mesa</h2>
+            <div class="form-group">
+                <input type="text" id="busca-mesa" oninput="buscarProduto('venda-mesa')" placeholder="Adicionar produto na mesa...">
+                <div id="resultado-venda-mesa" class="search-results"></div>
+            </div>
+            <div id="itens-mesa-lista" style="margin: 20px 0;"></div>
+            <div style="display: flex; justify-content: space-between; align-items: center; border-top: 2px solid #eee; padding-top: 15px;">
+                <h3 id="total-mesa" style="margin:0">Total: R$ 0,00</h3>
+                <button class="btn btn-success" style="width: auto; padding: 10px 20px;" onclick="fecharContaMesa()">FECHAR CONTA</button>
+            </div>
+            <button onclick="voltarParaMesas()" style="margin-top: 15px; width: 100%; background: none; border: none; color: var(--slate); cursor: pointer;">Voltar para Mesas</button>
+        </div>
+    </div>
+
+    <div id="estoque" class="tab-content">
+        <div class="card" id="card-form-estoque">
+            <h2 id="titulo-form-estoque"><i class="fas fa-plus-circle"></i> Novo Produto</h2>
+            <input type="hidden" id="edit-index" value="-1">
+            <div class="form-group"><label>Código de Barras</label><input type="text" id="cad-cod"></div>
+            <div class="form-group"><label>Nome do Produto</label><input type="text" id="cad-nome"></div>
+            <div style="display: flex; gap: 12px;">
+                <div class="form-group" style="flex:1"><label>Preço Venda (R$)</label><input type="number" id="cad-preco" step="0.01"></div>
+                <div class="form-group" style="flex:1"><label>Qtd em Estoque</label><input type="number" id="cad-qtd"></div>
+            </div>
+            <button class="btn btn-primary" id="btn-salvar-estoque" onclick="salvarEstoque()">SALVAR PRODUTO</button>
+            <button id="btn-cancelar-edicao" onclick="limparFormEstoque()" style="display:none; width:100%; background:none; border:none; color:var(--danger); margin-top:10px; cursor:pointer; font-weight:bold">CANCELAR EDIÇÃO</button>
+        </div>
+        
+        <div class="card">
+            <h2><i class="fas fa-list"></i> Inventário</h2>
+            <table id="tabela-estoque">
+                <thead><tr><th>Cód</th><th>Item</th><th>Qtd</th><th>Preço</th><th></th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="relatorio" class="tab-content">
+        <div class="stats">
+            <div class="stat-box card" style="margin-bottom:0; text-align:center"><small>VENDAS HOJE</small><h1 id="rel-qtd">0</h1></div>
+            <div class="stat-box card" style="margin-bottom:0; text-align:center"><small>FATURAMENTO</small><h1 id="rel-faturamento" style="color: var(--success)">R$ 0,00</h1></div>
+            <div class="stat-box card" style="margin-bottom:0; text-align:center; border-bottom: 4px solid var(--warning)"><small>ESPETINHOS</small><h1 id="rel-espetinhos" style="color: var(--warning)">0</h1></div>
+            <div class="stat-box card" style="margin-bottom:0; text-align:center; border-bottom: 4px solid var(--primary)"><small>BAIAO G</small><h1 id="rel-baiao-g" style="color: var(--primary)">0</h1></div>
+            <div class="stat-box card" style="margin-bottom:0; text-align:center; border-bottom: 4px solid var(--primary)"><small>BAIAO P</small><h1 id="rel-baiao-p" style="color: var(--primary)">0</h1></div>
+        </div>
+        
+        <div class="card">
+            <h2><i class="fa-brands fa-pix"></i> Chave PIX Recebedora</h2>
+            <div class="form-group">
+                <label>Chave</label>
+                <input type="text" id="cfg-pix-chave" placeholder="Ex: sua@chave.com">
+            </div>
+            <button class="btn btn-primary" onclick="salvarConfigPix()">SALVAR CONFIGURAÇÃO</button>
+        </div>
+
+        <div class="card">
+            <h2><i class="fas fa-chart-line"></i> Desempenho (7 dias)</h2>
+            <canvas id="graficoVendas"></canvas>
+        </div>
+        <button onclick="fecharCaixaDoDia()" class="btn btn-warning" style="margin-bottom: 20px;">ENCERRAR DIA E SALVAR NO HISTÓRICO</button>
+        <button onclick="limparTudoHistorico()" style="color: var(--danger); border: none; background: none; width: 100%; cursor: pointer; font-weight: bold; margin-bottom: 20px; font-size: 0.7rem; opacity: 0.5;">REDEFINIR TODO O HISTÓRICO</button>
+    </div>
+
+</div>
+
+<script>
+    let db_estoque = JSON.parse(localStorage.getItem('adega_estoque')) || [];
+    let db_vendas = JSON.parse(localStorage.getItem('adega_vendas')) || [];
+    let db_historico = JSON.parse(localStorage.getItem('adega_historico')) || {}; 
+    let db_mesas = JSON.parse(localStorage.getItem('adega_mesas')) || [
+        { id: 1, consumos: [] }, { id: 2, consumos: [] },
+        { id: 3, consumos: [] }, { id: 4, consumos: [] }
+    ];
+    let db_config = JSON.parse(localStorage.getItem('adega_config')) || { chave: '' };
+    let carrinho_atual = [];
+    let mesaAbertaId = null;
+    let chartObj = null;
+
+    document.getElementById('cfg-pix-chave').value = db_config.chave;
+
+    function showTab(id) {
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        document.getElementById('btn-'+id).classList.add('active');
+        if(id === 'estoque') renderEstoque();
+        if(id === 'mesas') renderMesas();
+        if(id === 'relatorio') renderRelatorio();
+    }
+
+    function salvarTudo() {
+        localStorage.setItem('adega_estoque', JSON.stringify(db_estoque));
+        localStorage.setItem('adega_vendas', JSON.stringify(db_vendas));
+        localStorage.setItem('adega_historico', JSON.stringify(db_historico));
+        localStorage.setItem('adega_mesas', JSON.stringify(db_mesas));
+        localStorage.setItem('adega_config', JSON.stringify(db_config));
+    }
+
+    function salvarConfigPix() {
+        db_config.chave = document.getElementById('cfg-pix-chave').value;
+        salvarTudo();
+        alert("Configuração PIX salva!");
+    }
+
+    function salvarEstoque() {
+        const cod = document.getElementById('cad-cod').value.trim();
+        const nome = document.getElementById('cad-nome').value.toUpperCase().trim();
+        const preco = parseFloat(document.getElementById('cad-preco').value);
+        const qtd = parseInt(document.getElementById('cad-qtd').value);
+        const editIndex = parseInt(document.getElementById('edit-index').value);
+
+        if(!cod || !nome || isNaN(preco)) return alert("Preencha os campos!");
+
+        if(editIndex === -1) db_estoque.push({cod, nome, preco, qtd});
+        else db_estoque[editIndex] = {cod, nome, preco, qtd};
+
+        limparFormEstoque();
+        salvarTudo();
+        renderEstoque();
+    }
+
+    function prepararEdicao(index) {
+        const p = db_estoque[index];
+        document.getElementById('edit-index').value = index;
+        document.getElementById('cad-cod').value = p.cod;
+        document.getElementById('cad-nome').value = p.nome;
+        document.getElementById('cad-preco').value = p.preco;
+        document.getElementById('cad-qtd').value = p.qtd;
+        document.getElementById('titulo-form-estoque').innerHTML = '<i class="fas fa-edit"></i> Editando Produto';
+        document.getElementById('btn-salvar-estoque').innerText = "ATUALIZAR DADOS";
+        document.getElementById('btn-salvar-estoque').className = "btn btn-warning";
+        document.getElementById('btn-cancelar-edicao').style.display = "block";
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function limparFormEstoque() {
+        document.getElementById('edit-index').value = "-1";
+        document.getElementById('cad-cod').value = "";
+        document.getElementById('cad-nome').value = "";
+        document.getElementById('cad-preco').value = "";
+        document.getElementById('cad-qtd').value = "";
+        document.getElementById('titulo-form-estoque').innerHTML = '<i class="fas fa-plus-circle"></i> Novo Produto';
+        document.getElementById('btn-salvar-estoque').innerText = "SALVAR PRODUTO";
+        document.getElementById('btn-salvar-estoque').className = "btn btn-primary";
+        document.getElementById('btn-cancelar-edicao').style.display = "none";
+    }
+
+    function renderEstoque() {
+        const body = document.querySelector('#tabela-estoque tbody');
+        body.innerHTML = '';
+        db_estoque.forEach((p, index) => {
+            body.innerHTML += `<tr><td>${p.cod}</td><td>${p.nome}</td><td>${p.qtd}</td><td>R$ ${p.preco.toFixed(2)}</td>
+                <td style="text-align:right"><button onclick="prepararEdicao(${index})" style="background:none; border:none; color:var(--primary); cursor:pointer;"><i class="fas fa-edit"></i></button></td></tr>`;
+        });
+    }
+
+    function buscarProduto(tipo) {
+        const query = document.getElementById(tipo === 'venda-direta' ? 'busca-direta' : 'busca-mesa').value.toUpperCase();
+        const resDiv = document.getElementById(tipo === 'venda-direta' ? 'resultado-venda-direta' : 'resultado-venda-mesa');
+        if(query.length < 1) { resDiv.innerHTML = ''; return; }
+        const p = db_estoque.find(i => i.cod === query || i.nome.includes(query));
+        if(p) {
+            resDiv.innerHTML = `<div class="product-found"><div><strong>${p.nome}</strong><br><small>R$ ${p.preco.toFixed(2)}</small></div>
+                <button class="btn btn-success" style="width:auto; padding:8px 15px" onclick="adicionarAoCarrinho('${p.cod}', '${tipo}')">ADD</button></div>`;
+        }
+    }
+
+    function adicionarAoCarrinho(cod, tipo) {
+        const p = db_estoque.find(i => i.cod === cod);
+        const qtd = (tipo === 'venda-direta') ? parseInt(document.getElementById('qtd-venda').value) : 1;
+        if(p.qtd < qtd) return alert("Estoque insuficiente!");
+        if(tipo === 'venda-direta') {
+            carrinho_atual.push({cod: p.cod, nome: p.nome, preco: p.preco, qtd: qtd, total: p.preco * qtd});
+            p.qtd -= qtd;
+            renderCarrinho();
+        } else {
+            p.qtd--;
+            db_mesas.find(m => m.id === mesaAbertaId).consumos.push({nome: p.nome, preco: p.preco, qtd: 1});
+            renderConsumoMesa();
+        }
+        salvarTudo();
+    }
+
+    function renderCarrinho() {
+        const card = document.getElementById('card-carrinho');
+        const lista = document.getElementById('lista-carrinho');
+        if(carrinho_atual.length === 0) { card.style.display='none'; return; }
+        card.style.display='block';
+        lista.innerHTML = '';
+        let total = 0;
+        carrinho_atual.forEach(i => {
+            total += i.total;
+            lista.innerHTML += `<div style="display:flex; justify-content:space-between; margin-bottom:5px"><span>${i.qtd}x ${i.nome}</span><span>R$ ${i.total.toFixed(2)}</span></div>`;
+        });
+        document.getElementById('total-carrinho').innerText = `R$ ${total.toFixed(2)}`;
+        calcularTroco();
+    }
+
+    function calcularTroco() {
+        const total = carrinho_atual.reduce((a, b) => a + b.total, 0);
+        const recebido = parseFloat(document.getElementById('valor-recebido').value) || 0;
+        const display = document.getElementById('display-troco');
+        if (document.getElementById('forma-pagamento').value === 'Dinheiro' && recebido > total) {
+            display.style.display = 'block';
+            display.innerText = `TROCO: R$ ${(recebido - total).toFixed(2)}`;
+        } else display.style.display = 'none';
+    }
+
+    function finalizarVendaMultipla() {
+        const forma = document.getElementById('forma-pagamento').value;
+        const total = carrinho_atual.reduce((a, b) => a + b.total, 0);
+        if(forma === 'PIX') {
+            const payload = gerarPayloadPix(db_config.chave, "ADEGA", "SAO PAULO", total);
+            document.getElementById('pix-valor-display').innerText = `R$ ${total.toFixed(2)}`;
+            document.getElementById('pix-string').innerText = payload;
+            document.getElementById('qr-code-img').src = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(payload)}`;
+            document.getElementById('modal-pix').style.display = 'flex';
+        } else processarVenda(forma);
+    }
+
+    function confirmarPagamentoPix() {
+        document.getElementById('modal-pix').style.display = 'none';
+        processarVenda('PIX');
+    }
+
+    function processarVenda(forma) {
+        carrinho_atual.forEach(i => db_vendas.push({nome: i.nome, valor: i.preco * i.qtd, data: new Date().toISOString(), qtd: i.qtd}));
+        new Audio('https://www.myinstants.com/media/sounds/cash-register-purchase.mp3').play();
+        carrinho_atual = [];
+        document.getElementById('valor-recebido').value = '';
+        renderCarrinho();
+        salvarTudo();
+        alert("Venda Finalizada!");
+    }
+
+    function gerarPayloadPix(chave, nome, cidade, valor) {
+        const f = (id, val) => id + val.length.toString().padStart(2, '0') + val;
+        const vStr = valor.toFixed(2);
+        const info = f('00', 'br.gov.bcb.pix') + f('01', chave);
+        let p = f('00', '01') + f('26', info) + '520400005303986' + f('54', vStr) + '5802BR' + f('59', nome) + f('60', cidade) + '62070503***6304';
+        let crc = 0xFFFF;
+        for (let i = 0; i < p.length; i++) {
+            crc ^= p.charCodeAt(i) << 8;
+            for (let j = 0; j < 8; j++) crc = (crc & 0x8000) ? (crc << 1) ^ 0x1021 : crc << 1;
+        }
+        return p + (crc & 0xFFFF).toString(16).toUpperCase().padStart(4, '0');
+    }
+
+    function renderMesas() {
+        const grid = document.getElementById('grid-mesas');
+        grid.innerHTML = '';
+        db_mesas.forEach(m => {
+            const total = m.consumos.reduce((a, b) => a + b.preco, 0);
+            grid.innerHTML += `<div class="mesa-btn ${total > 0 ? 'ocupada' : ''}" onclick="abrirPainelMesa(${m.id})">
+                <i class="fas fa-utensils"></i><h3>Mesa ${m.id}</h3><p>${total > 0 ? 'R$ '+total.toFixed(2) : 'Livre'}</p></div>`;
+        });
+    }
+
+    function abrirPainelMesa(id) {
+        mesaAbertaId = id;
+        document.getElementById('grid-mesas').style.display = 'none';
+        document.getElementById('painel-mesa').style.display = 'block';
+        document.getElementById('mesa-titulo').innerText = "Mesa " + id;
+        renderConsumoMesa();
+    }
+
+    function voltarParaMesas() {
+        document.getElementById('grid-mesas').style.display = 'grid';
+        document.getElementById('painel-mesa').style.display = 'none';
+        renderMesas();
+    }
+
+    function renderConsumoMesa() {
+        const lista = document.getElementById('itens-mesa-lista');
+        const m = db_mesas.find(i => i.id === mesaAbertaId);
+        lista.innerHTML = '';
+        let total = 0;
+        m.consumos.forEach(c => { total += c.preco; lista.innerHTML += `<div>${c.nome} - R$ ${c.preco.toFixed(2)}</div>`; });
+        document.getElementById('total-mesa').innerText = `Total: R$ ${total.toFixed(2)}`;
+    }
+
+    function fecharContaMesa() {
+        const m = db_mesas.find(i => i.id === mesaAbertaId);
+        m.consumos.forEach(c => db_vendas.push({nome: c.nome, valor: c.preco, data: new Date().toISOString(), qtd: 1}));
+        m.consumos = [];
+        salvarTudo();
+        alert("Mesa Fechada!");
+        voltarParaMesas();
+    }
+
+    function fecharCaixaDoDia() {
+        if (db_vendas.length === 0) return alert("Não há vendas para salvar hoje!");
+        if (confirm("Deseja encerrar o dia?")) {
+            const hoje = new Date().toISOString().split('T')[0];
+            const totalDia = db_vendas.reduce((a, b) => a + b.valor, 0);
+            db_historico[hoje] = (db_historico[hoje] || 0) + totalDia;
+            db_vendas = [];
+            salvarTudo();
+            renderRelatorio();
+            alert("Caixa encerrado!");
+        }
+    }
+
+  function renderRelatorio() {
+        const total = db_vendas.reduce((a, b) => a + b.valor, 0);
+        
+        let countEspetinhos = 0;
+        let countBaiaoG = 0;
+        let countBaiaoP = 0;
+
+        db_vendas.forEach(v => {
+            // Converte para maiúsculo e remove acentos para garantir a comparação
+            const nomeProcessado = v.nome.toUpperCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "");
+            
+            const qtd = v.qtd || 1;
+
+            if(nomeProcessado.includes('ESPETINHO')) countEspetinhos += qtd;
+            if(nomeProcessado.includes('BAIAO G')) countBaiaoG += qtd;
+            if(nomeProcessado.includes('BAIAO P')) countBaiaoP += qtd;
+        });
+
+        document.getElementById('rel-qtd').innerText = db_vendas.length;
+        document.getElementById('rel-faturamento').innerText = `R$ ${total.toFixed(2)}`;
+        document.getElementById('rel-espetinhos').innerText = countEspetinhos;
+        document.getElementById('rel-baiao-g').innerText = countBaiaoG;
+        document.getElementById('rel-baiao-p').innerText = countBaiaoP;
+        
+        renderGrafico();
+    }
+    
+
+    function renderGrafico() {
+        const ctx = document.getElementById('graficoVendas').getContext('2d');
+        const labels = [];
+        const valores = [];
+        const hoje = new Date();
+        for (let i = 6; i >= 0; i--) {
+            const d = new Date();
+            d.setDate(hoje.getDate() - i);
+            const dataStr = d.toISOString().split('T')[0];
+            labels.push(d.toLocaleDateString('pt-BR', {day: '2-digit', month: '2-digit'}));
+            let valorDia = db_historico[dataStr] || 0;
+            if (i === 0) valorDia += db_vendas.reduce((a, b) => a + b.valor, 0);
+            valores.push(valorDia);
+        }
+        if (chartObj) chartObj.destroy();
+        chartObj = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{ label: 'Faturamento R$', data: valores, backgroundColor: '#6366f1', borderRadius: 8 }]
+            },
+            options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+        });
+    }
+
+    function limparTudoHistorico() {
+        if(confirm("Apagar todo o histórico?")) {
+            db_historico = {};
+            db_vendas = [];
+            salvarTudo();
+            renderRelatorio();
+        }
+    }
+
+    function toggleValorRecebido() {
+        document.getElementById('group-valor-recebido').style.display = (document.getElementById('forma-pagamento').value === 'Dinheiro') ? 'block' : 'none';
+    }
+
+    renderMesas();
+</script>
+</body>
+</html>
